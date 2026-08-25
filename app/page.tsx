@@ -56,7 +56,7 @@ const defaultMenuData: MenuItem[] = [
 
 export default function CafeMenu() {
   const [lang, setLang] = useState<'ar' | 'en'>('ar');
-  const [activeCategory, setActiveCategory] = useState<string>('all');
+  const [activeCategory, setActiveCategory] = useState<string>('shisha'); // يبدأ بأول قسم افتراضياً
   const [searchQuery, setSearchQuery] = useState('');
   const [menuData, setMenuData] = useState<MenuItem[]>(defaultMenuData);
 
@@ -84,9 +84,7 @@ export default function CafeMenu() {
     searchPlaceholder: lang === 'ar' ? 'ابحث عن طلبك المفضل...' : 'Search for your favorite item...',
     allCategory: lang === 'ar' ? '🌟 الكل' : '🌟 All',
     popular: lang === 'ar' ? 'الأكثر طلباً 🔥' : 'Most Popular 🔥',
-    addToOrder: lang === 'ar' ? 'أضف للطلب 🛒' : 'Add to Order 🛒',
     currency: lang === 'ar' ? 'د.ك' : 'KWD',
-    backToAll: lang === 'ar' ? '← الرجوع لكل القائمة' : '← Back to all menu',
     footerText: lang === 'ar' ? 'Made By' : 'Made by',
   };
 
@@ -104,7 +102,7 @@ export default function CafeMenu() {
       dir={lang === 'ar' ? 'rtl' : 'ltr'} 
       className="min-h-screen bg-[#13151b] text-slate-100 font-sans p-4 md:p-8 selection:bg-[#c5a059] selection:text-[#13151b]"
     >
-      <div className="max-w-4xl mx-auto flex justify-end mb-4">
+      <div className="max-w-3xl mx-auto flex justify-end mb-4">
         <button
           onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
           className="bg-[#1b1f28] border border-[#262c38] text-[#d4af37] px-4 py-1.5 rounded-xl text-xs font-bold transition hover:bg-[#242b38]"
@@ -128,18 +126,8 @@ export default function CafeMenu() {
         </div>
       </header>
 
-      {/* Categories Bar (Grid on mobile to avoid horizontal scrolling) */}
+      {/* Categories Bar: الأقسام أولاً، و "الكل" أخيراً */}
       <div className="max-w-3xl mx-auto grid grid-cols-2 sm:grid-cols-5 gap-2 px-2 pb-6 mb-6">
-        <button
-          onClick={() => setActiveCategory('all')}
-          className={`py-3 px-3 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1 shadow-md ${
-            activeCategory === 'all'
-              ? 'bg-[#c5a059] text-[#13151b]'
-              : 'bg-[#1b1f28] text-slate-300 hover:text-white border border-[#262c38]'
-          }`}
-        >
-          {t.allCategory}
-        </button>
         {categories.map((cat) => (
           <button
             key={cat.id}
@@ -153,24 +141,29 @@ export default function CafeMenu() {
             {lang === 'ar' ? cat.nameAr : cat.nameEn}
           </button>
         ))}
+        <button
+          onClick={() => setActiveCategory('all')}
+          className={`py-3 px-3 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1 shadow-md ${
+            activeCategory === 'all'
+              ? 'bg-[#c5a059] text-[#13151b]'
+              : 'bg-[#1b1f28] text-slate-300 hover:text-white border border-[#262c38]'
+          }`}
+        >
+          {t.allCategory}
+        </button>
       </div>
 
-      {/* Back Button if a specific category is selected */}
-      {activeCategory !== 'all' && (
-        <div className="max-w-3xl mx-auto mb-6 px-2 flex justify-between items-center bg-[#1b1f28] border border-[#262c38] p-3 rounded-2xl">
-          <span className="text-xs text-[#d4af37] font-bold">
-            عرض قسم: {selectedCategoryObj ? (lang === 'ar' ? selectedCategoryObj.nameAr : selectedCategoryObj.nameEn) : ''}
-          </span>
-          <button
-            onClick={() => setActiveCategory('all')}
-            className="text-xs font-bold bg-[#242b38] hover:bg-[#c5a059] hover:text-[#13151b] text-slate-200 px-3 py-1.5 rounded-xl transition"
-          >
-            {t.backToAll}
-          </button>
-        </div>
-      )}
+      {/* عرض عنوان القسم الحالي المختار */}
+      <div className="max-w-3xl mx-auto mb-6 px-2">
+        <h2 className="text-sm font-bold text-[#d4af37] flex items-center gap-2">
+          <span>📍</span> 
+          {activeCategory === 'all' 
+            ? (lang === 'ar' ? 'جميع المنتجات' : 'All Items') 
+            : (selectedCategoryObj ? (lang === 'ar' ? selectedCategoryObj.nameAr : selectedCategoryObj.nameEn) : '')}
+        </h2>
+      </div>
 
-      {/* Menu Grid */}
+      {/* Menu Grid (بدون زر أضف للطلب) */}
       <div className="max-w-3xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-4 px-2">
         {filteredItems.length === 0 ? (
           <div className="col-span-full text-center py-12 text-slate-500 text-xs">
@@ -196,21 +189,14 @@ export default function CafeMenu() {
                   </span>
                 </div>
 
-                <h2 className="font-black text-base text-white tracking-tight">
+                <h3 className="font-black text-base text-white tracking-tight">
                   {lang === 'ar' ? item.nameAr : item.nameEn}
-                </h2>
+                </h3>
 
                 <p className="text-xs text-slate-400 leading-relaxed min-h-[30px]">
                   {lang === 'ar' ? (item.descAr || 'لا يوجد وصف متاح') : (item.descEn || 'No description available')}
                 </p>
               </div>
-
-              <button
-                onClick={() => alert(lang === 'ar' ? `تمت إضافة ${item.nameAr} إلى طلبك` : `Added ${item.nameEn} to your order`)}
-                className="mt-5 w-full bg-[#242b38] hover:bg-[#c5a059] hover:text-[#13151b] text-slate-200 font-bold py-2.5 rounded-xl text-xs transition border border-[#2f3748]"
-              >
-                {t.addToOrder}
-              </button>
             </div>
           ))
         )}
