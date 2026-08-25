@@ -81,8 +81,10 @@ export default function CafeMenu() {
   const t = {
     title: lang === 'ar' ? 'مقهى القطان' : 'Alqattan Cafe',
     subtitle: lang === 'ar' ? 'استمتع بأفضل الجلسات والنكهات الحصرية' : 'Enjoy the finest sessions and exclusive flavors',
+    googleMapText: lang === 'ar' ? '(قيمنا في قوقل ماب)' : '(Rate us on Google Maps)',
+    googleMapUrl: 'https://share.google/raekaLMTwYP4rnHvq',
     searchPlaceholder: lang === 'ar' ? 'ابحث عن طلبك المفضل...' : 'Search for your favorite item...',
-    allCategory: lang === 'ar' ? '🌟 الكل' : '🌟 All',
+    allCategory: lang === 'ar' ? 'الكل' : 'All',
     popular: lang === 'ar' ? 'الأكثر طلباً 🔥' : 'Most Popular 🔥',
     currency: lang === 'ar' ? 'د.ك' : 'KWD',
     footerText: lang === 'ar' ? 'Made By' : 'Made by',
@@ -114,6 +116,18 @@ export default function CafeMenu() {
       <header className="text-center space-y-3 mb-6">
         <h1 className="text-2xl md:text-4xl font-black text-[#d4af37] tracking-wide">{t.title}</h1>
         <p className="text-xs md:text-sm text-slate-400">{t.subtitle}</p>
+        
+        {/* رابط قيمنا في قوقل ماب تحت الوصف وبنفس مقاس الخط ولون اسم المقهى الذهبي */}
+        <div>
+          <a
+            href={t.googleMapUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs md:text-sm text-[#d4af37] font-bold hover:underline inline-flex items-center gap-1 transition opacity-90 hover:opacity-100"
+          >
+            {t.googleMapText}
+          </a>
+        </div>
         
         <div className="max-w-md mx-auto mt-4 px-2">
           <input
@@ -156,7 +170,6 @@ export default function CafeMenu() {
       {/* عرض عنوان القسم الحالي المختار */}
       <div className="max-w-3xl mx-auto mb-6 px-2">
         <h2 className="text-sm font-bold text-[#d4af37] flex items-center gap-2">
-          <span>📍</span> 
           {activeCategory === 'all' 
             ? (lang === 'ar' ? 'جميع المنتجات' : 'All Items') 
             : (selectedCategoryObj ? (lang === 'ar' ? selectedCategoryObj.nameAr : selectedCategoryObj.nameEn) : '')}
