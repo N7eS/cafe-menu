@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 interface MenuItem {
   id: number;
@@ -10,9 +10,49 @@ interface MenuItem {
   price: number;
   descAr: string;
   descEn: string;
-  image?: string;
   popular?: boolean;
 }
+
+const defaultMenuData: MenuItem[] = [
+  {
+    id: 1,
+    nameAr: 'شيشة تفاحتين فاخرة',
+    nameEn: 'Luxury Double Apple Shisha',
+    category: 'shisha',
+    price: 4.500,
+    descAr: 'معسل فاخر مع رأس نظيف وخدمة تبديل الفحم المستمرة',
+    descEn: 'Premium flavored shisha with a clean head and continuous coal replacement service',
+    popular: true,
+  },
+  {
+    id: 2,
+    nameAr: 'شيشة ليمون بالنعناع',
+    nameEn: 'Lemon Mint Shisha',
+    category: 'shisha',
+    price: 4.500,
+    descAr: 'نكهة منعشة ومميزة لجلسات الراحة',
+    descEn: 'Refreshing and distinct flavor for relaxing sessions',
+  },
+  {
+    id: 3,
+    nameAr: 'قهوة تركية على الصاج',
+    nameEn: 'Traditional Turkish Coffee',
+    category: 'hot',
+    price: 1.750,
+    descAr: 'قهوة مختصة محضرة بالطريقة التقليدية الأصيلة',
+    descEn: 'Specialty coffee prepared in the authentic traditional way',
+    popular: true,
+  },
+  {
+    id: 4,
+    nameAr: 'موهيتو بلو كوراكاو',
+    nameEn: 'Blue Curaçao Mojito',
+    category: 'cold',
+    price: 2.250,
+    descAr: 'فواكه طازجة مع النعناع والثلج الصافي والصودا',
+    descEn: 'Fresh fruits with mint, pure ice, and sparkling soda',
+  },
+];
 
 export default function AdminDashboard() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -25,18 +65,23 @@ export default function AdminDashboard() {
     { id: 'desserts', nameAr: '🍰 حلى ومأكولات', nameEn: '🍰 Desserts' },
   ]);
 
-  const [menuData, setMenuData] = useState<MenuItem[]>([
-    { 
-      id: 1, 
-      nameAr: 'شيشة تفاحتين فاخرة', 
-      nameEn: 'Luxury Double Apple Shisha', 
-      category: 'shisha', 
-      price: 4.500, 
-      descAr: 'معسل فاخر مع رأس نظيف', 
-      descEn: 'Premium flavored shisha',
-      popular: true 
+  const [menuData, setMenuData] = useState<MenuItem[]>(defaultMenuData);
+
+  useEffect(() => {
+    const savedMenu = localStorage.getItem('cafe_menu_items');
+    if (savedMenu) {
+      try {
+        setMenuData(JSON.parse(savedMenu));
+      } catch (e) {
+        console.error(e);
+      }
     }
-  ]);
+  }, []);
+
+  const updateMenuStorage = (updatedItems: MenuItem[]) => {
+    setMenuData(updatedItems);
+    localStorage.setItem('cafe_menu_items', JSON.stringify(updatedItems));
+  };
 
   const [newItem, setNewItem] = useState({
     nameAr: '',
@@ -45,7 +90,7 @@ export default function AdminDashboard() {
     price: 0,
     descAr: '',
     descEn: '',
-    image: '',
+    popular: false,
   });
 
   const handleLogin = (e: React.FormEvent) => {
@@ -54,14 +99,6 @@ export default function AdminDashboard() {
       setIsAuthenticated(true);
     } else {
       alert('كلمة المرور غير صحيحة');
-    }
-  };
-
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const imageUrl = URL.createObjectURL(file);
-      setNewItem({ ...newItem, image: imageUrl });
     }
   };
 
@@ -77,23 +114,31 @@ export default function AdminDashboard() {
       ...newItem,
     };
 
-    setMenuData([item, ...menuData]);
+    const updated = [item, ...menuData];
+    updateMenuStorage(updated);
+
     setNewItem({
       nameAr: '',
       nameEn: '',
-      category: categories[0]?.id || 'shisha',
+      category: 'shisha',
       price: 0,
       descAr: '',
       descEn: '',
-      image: '',
+      popular: false,
     });
-    alert('تمت إضافة المنتج بنجاح للقائمة! 🚀');
+    alert('تمت إضافة المنتج بنجاح وتحديث المنيو الرئيسي! 🚀');
   };
 
   const handleDeleteItem = (id: number) => {
     if (confirm('هل أنت متأكد من حذف هذا المنتج؟')) {
-      setMenuData(menuData.filter(item => item.id !== id));
+      const updated = menuData.filter(item => item.id !== id);
+      updateMenuStorage(updated);
     }
+  };
+
+  const togglePopular = (id: number) => {
+    const updated = menuData.map(item => item.id === id ? { ...item, popular: !item.popular } : item);
+    updateMenuStorage(updated);
   };
 
   if (!isAuthenticated) {
@@ -119,24 +164,24 @@ export default function AdminDashboard() {
 
   return (
     <main dir="rtl" className="min-h-screen bg-[#13151b] text-slate-100 p-4 md:p-8 font-sans">
-      <div className="max-w-4xl mx-auto space-y-8">
+      <div className="max-w-3xl mx-auto space-y-6">
         
         <div className="flex justify-between items-center border-b border-[#262c38] pb-4">
-          <h1 className="text-xl font-black text-[#d4af37]">⚙️ لوحة إدارة المنتجات الاحترافية</h1>
-          <a href="/" target="_blank" className="bg-[#242b38] hover:bg-[#2e3748] text-slate-300 hover:text-white px-4 py-2 rounded-xl text-xs font-bold transition">
+          <h1 className="text-base md:text-xl font-black text-[#d4af37]">⚙️ لوحة إدارة المنتجات</h1>
+          <a href="/" target="_blank" className="bg-[#242b38] hover:bg-[#2e3748] text-slate-300 hover:text-white px-3 py-2 rounded-xl text-xs font-bold transition">
             عرض المنيو للزوار 🌐
           </a>
         </div>
 
-        <div className="bg-[#1b1f28] p-6 md:p-8 rounded-3xl border border-[#262c38] space-y-6 shadow-2xl">
+        <div className="bg-[#1b1f28] p-5 md:p-6 rounded-3xl border border-[#262c38] space-y-5 shadow-xl">
           <div>
-            <h2 className="text-base font-black text-[#d4af37]">إضافة منتج جديد للقائمة</h2>
-            <p className="text-xs text-slate-400 mt-1">اختر القسم مباشرة من القائمة، وأدخل التفاصيل وارفع الصورة من جهازك.</p>
+            <h2 className="text-sm font-black text-[#d4af37]">إضافة منتج جديد للقائمة</h2>
+            <p className="text-xs text-slate-400 mt-0.5">اختر القسم، أدخل التفاصيل، وستظهر مباشرة في المنيو.</p>
           </div>
 
           <form onSubmit={handleAddItem} className="space-y-4">
             
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <label className="text-xs font-bold text-slate-300">القسم الرئيسي</label>
               <select 
                 value={newItem.category} 
@@ -151,8 +196,8 @@ export default function AdminDashboard() {
               </select>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-300">اسم المنتج (بالعربية)</label>
                 <input 
                   type="text" 
@@ -163,7 +208,7 @@ export default function AdminDashboard() {
                   className="w-full bg-[#13151b] border border-[#262c38] rounded-xl p-3 text-xs text-white focus:border-[#c5a059] outline-none transition"
                 />
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-300">اسم المنتج (بالإنجليزية)</label>
                 <input 
                   type="text" 
@@ -176,7 +221,7 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <label className="text-xs font-bold text-slate-300">السعر (د.ك)</label>
               <input 
                 type="number" 
@@ -189,78 +234,77 @@ export default function AdminDashboard() {
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-300">الوصف (بالعربية)</label>
                 <textarea 
                   placeholder="وصف مختصر للمنتج..."
                   value={newItem.descAr} 
                   onChange={e => setNewItem({...newItem, descAr: e.target.value})}
-                  className="w-full bg-[#13151b] border border-[#262c38] rounded-xl p-3 text-xs text-white focus:border-[#c5a059] outline-none transition h-20 resize-none"
+                  className="w-full bg-[#13151b] border border-[#262c38] rounded-xl p-3 text-xs text-white focus:border-[#c5a059] outline-none transition h-16 resize-none"
                 />
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-300">الوصف (بالإنجليزية)</label>
                 <textarea 
                   placeholder="Short description..."
                   value={newItem.descEn} 
                   onChange={e => setNewItem({...newItem, descEn: e.target.value})}
-                  className="w-full bg-[#13151b] border border-[#262c38] rounded-xl p-3 text-xs text-white focus:border-[#c5a059] outline-none transition h-20 resize-none"
+                  className="w-full bg-[#13151b] border border-[#262c38] rounded-xl p-3 text-xs text-white focus:border-[#c5a059] outline-none transition h-16 resize-none"
                 />
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-300">صورة المنتج (من جهازك)</label>
-              <div className="flex items-center gap-4">
-                <input 
-                  type="file" 
-                  accept="image/*"
-                  onChange={handleImageChange}
-                  className="w-full bg-[#13151b] border border-[#262c38] rounded-xl p-2.5 text-xs text-slate-400 file:ml-4 file:py-1.5 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#c5a059] file:text-[#13151b] hover:file:bg-[#b08d48] cursor-pointer"
-                />
-                {newItem.image && (
-                  <div className="w-12 h-12 rounded-xl border border-[#262c38] overflow-hidden shrink-0">
-                    <img src={newItem.image} alt="Preview" className="w-full h-full object-cover" />
-                  </div>
-                )}
-              </div>
+            <div className="flex items-center gap-3 bg-[#13151b] border border-[#262c38] p-3.5 rounded-xl">
+              <input 
+                type="checkbox" 
+                id="popularCheck"
+                checked={newItem.popular}
+                onChange={e => setNewItem({...newItem, popular: e.target.checked})}
+                className="w-4 h-4 accent-[#c5a059] cursor-pointer"
+              />
+              <label htmlFor="popularCheck" className="text-xs font-bold text-slate-200 cursor-pointer">
+                تمييز هذا المنتج بـ <span className="text-[#d4af37]">"الأكثر طلباً 🔥"</span>
+              </label>
             </div>
 
-            <button type="submit" className="w-full bg-[#c5a059] hover:bg-[#b08d48] text-[#13151b] font-black py-3.5 rounded-xl text-xs transition shadow-lg mt-4">
+            <button type="submit" className="w-full bg-[#c5a059] hover:bg-[#b08d48] text-[#13151b] font-black py-3 rounded-xl text-xs transition shadow-lg mt-2">
               حفظ وإضافة المنتج للمنيو 🚀
             </button>
           </form>
         </div>
 
-        <div className="bg-[#1b1f28] p-6 md:p-8 rounded-3xl border border-[#262c38] space-y-4 shadow-2xl">
-          <h3 className="text-sm font-bold text-slate-200">المنتجات الحالية في القائمة ({menuData.length})</h3>
+        <div className="bg-[#1b1f28] p-5 md:p-6 rounded-3xl border border-[#262c38] space-y-4 shadow-xl">
+          <h3 className="text-xs font-bold text-slate-300">المنتجات الحالية في القائمة ({menuData.length})</h3>
           
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {menuData.map(item => (
-              <div key={item.id} className="flex justify-between items-center bg-[#13151b] p-4 rounded-2xl border border-[#262c38]">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-[#242b38] rounded-xl flex items-center justify-center overflow-hidden border border-[#262c38]">
-                    {item.image ? (
-                      <img src={item.image} alt={item.nameAr} className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="text-[10px] text-slate-500">صورة</span>
-                    )}
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-white">
-                      {item.nameAr} <span className="text-slate-500 font-normal">({item.nameEn})</span>
-                    </p>
-                    <p className="text-[10px] text-[#d4af37] font-bold mt-0.5">{item.price.toFixed(3)} د.ك</p>
-                  </div>
+              <div key={item.id} className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-[#13151b] p-3.5 rounded-2xl border border-[#262c38]">
+                <div>
+                  <p className="text-xs font-bold text-white">
+                    {item.nameAr} <span className="text-slate-500 font-normal">({item.nameEn})</span>
+                  </p>
+                  <p className="text-[10px] text-[#d4af37] font-bold mt-0.5">{Number(item.price).toFixed(3)} د.ك</p>
                 </div>
 
-                <button 
-                  onClick={() => handleDeleteItem(item.id)}
-                  className="bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white px-3 py-1.5 rounded-xl text-xs transition font-bold"
-                >
-                  حذف 🗑️
-                </button>
+                <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                  <button 
+                    onClick={() => togglePopular(item.id)}
+                    className={`px-3 py-1.5 rounded-xl text-[11px] transition font-bold border ${
+                      item.popular 
+                        ? 'bg-[#c5a059]/20 border-[#c5a059] text-[#d4af37]' 
+                        : 'bg-[#242b38] border-[#262c38] text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {item.popular ? 'الأكثر طلباً 🔥' : 'تفعيل الأكثر طلباً'}
+                  </button>
+                  <button 
+                    onClick={() => handleDeleteItem(item.id)}
+                    className="bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white px-3 py-1.5 rounded-xl text-[11px] transition font-bold"
+                  >
+                    حذف 🗑️
+                  </button>
+                </div>
               </div>
             ))}
           </div>
