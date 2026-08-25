@@ -67,6 +67,19 @@ export default function AdminDashboard() {
 
   const [menuData, setMenuData] = useState<MenuItem[]>(defaultMenuData);
 
+  // حالة لتحديد ما إذا كنا نقوم بتعديل منتج حالي أم إضافة منتج جديد
+  const [editingId, setEditingId] = useState<number | null>(null);
+
+  const [newItem, setNewItem] = useState({
+    nameAr: '',
+    nameEn: '',
+    category: 'shisha',
+    price: 0,
+    descAr: '',
+    descEn: '',
+    popular: false,
+  });
+
   useEffect(() => {
     const savedMenu = localStorage.getItem('cafe_menu_items');
     if (savedMenu) {
@@ -83,16 +96,6 @@ export default function AdminDashboard() {
     localStorage.setItem('cafe_menu_items', JSON.stringify(updatedItems));
   };
 
-  const [newItem, setNewItem] = useState({
-    nameAr: '',
-    nameEn: '',
-    category: 'shisha',
-    price: 0,
-    descAr: '',
-    descEn: '',
-    popular: false,
-  });
-
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     if (password === 'admin123') {
@@ -102,21 +105,33 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleAddItem = (e: React.FormEvent) => {
+  const handleSaveItem = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newItem.nameAr || !newItem.price) {
       alert('يرجى إدخال اسم المنتج والسعر على الأقل');
       return;
     }
 
-    const item: MenuItem = {
-      id: Date.now(),
-      ...newItem,
-    };
+    if (editingId !== null) {
+      // تعديل منتج موجود مسبقاً
+      const updated = menuData.map(item => 
+        item.id === editingId ? { ...item, ...newItem } : item
+      );
+      updateMenuStorage(updated);
+      setEditingId(null);
+      alert('تم تحديث المنتج بنجاح! ✏️🚀');
+    } else {
+      // إضافة منتج جديد
+      const item: MenuItem = {
+        id: Date.now(),
+        ...newItem,
+      };
+      const updated = [item, ...menuData];
+      updateMenuStorage(updated);
+      alert('تمت إضافة المنتج بنجاح وتحديث المنيو الرئيسي! 🚀');
+    }
 
-    const updated = [item, ...menuData];
-    updateMenuStorage(updated);
-
+    // تصفير الحقول
     setNewItem({
       nameAr: '',
       nameEn: '',
@@ -126,13 +141,43 @@ export default function AdminDashboard() {
       descEn: '',
       popular: false,
     });
-    alert('تمت إضافة المنتج بنجاح وتحديث المنيو الرئيسي! 🚀');
+  };
+
+  const handleEditClick = (item: MenuItem) => {
+    setEditingId(item.id);
+    setNewItem({
+      nameAr: item.nameAr,
+      nameEn: item.nameEn,
+      category: item.category,
+      price: item.price,
+      descAr: item.descAr || '',
+      descEn: item.descEn || '',
+      popular: item.popular || false,
+    });
+    // التمرير لأعلى الصفحة لسهولة التعديل
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleCancelEdit = () => {
+    setEditingId(null);
+    setNewItem({
+      nameAr: '',
+      nameEn: '',
+      category: 'shisha',
+      price: 0,
+      descAr: '',
+      descEn: '',
+      popular: false,
+    });
   };
 
   const handleDeleteItem = (id: number) => {
     if (confirm('هل أنت متأكد من حذف هذا المنتج؟')) {
       const updated = menuData.filter(item => item.id !== id);
       updateMenuStorage(updated);
+      if (editingId === id) {
+        handleCancelEdit();
+      }
     }
   };
 
@@ -173,13 +218,29 @@ export default function AdminDashboard() {
           </a>
         </div>
 
+        {/* فورم الإضافة والتعديل */}
         <div className="bg-[#1b1f28] p-5 md:p-6 rounded-3xl border border-[#262c38] space-y-5 shadow-xl">
-          <div>
-            <h2 className="text-sm font-black text-[#d4af37]">إضافة منتج جديد للقائمة</h2>
-            <p className="text-xs text-slate-400 mt-0.5">اختر القسم، أدخل التفاصيل، وستظهر مباشرة في المنيو.</p>
+          <div className="flex justify-between items-center">
+            <div>
+              <h2 className="text-sm font-black text-[#d4af37]">
+                {editingId !== null ? '✏️ تعديل بيانات المنتج' : '➕ إضافة منتج جديد للقائمة'}
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                {editingId !== null ? 'قم بتعديل الحقول أدناه ثم اضغط تحديث.' : 'اختر القسم، أدخل التفاصيل، وستظهر مباشرة في المنيو.'}
+              </p>
+            </div>
+            {editingId !== null && (
+              <button 
+                type="button" 
+                onClick={handleCancelEdit}
+                className="text-xs bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white px-3 py-1.5 rounded-xl transition font-bold"
+              >
+                إالغاء التعديل ✕
+              </button>
+            )}
           </div>
 
-          <form onSubmit={handleAddItem} className="space-y-4">
+          <form onSubmit={handleSaveItem} className="space-y-4">
             
             <div className="space-y-1">
               <label className="text-xs font-bold text-slate-300">القسم الرئيسي</label>
@@ -269,11 +330,12 @@ export default function AdminDashboard() {
             </div>
 
             <button type="submit" className="w-full bg-[#c5a059] hover:bg-[#b08d48] text-[#13151b] font-black py-3 rounded-xl text-xs transition shadow-lg mt-2">
-              حفظ وإضافة المنتج للمنيو 🚀
+              {editingId !== null ? 'تحديث المنتج وتعديله ✅' : 'حفظ وإضافة المنتج للمنيو 🚀'}
             </button>
           </form>
         </div>
 
+        {/* قائمة المنتجات مع زر التعديل */}
         <div className="bg-[#1b1f28] p-5 md:p-6 rounded-3xl border border-[#262c38] space-y-4 shadow-xl">
           <h3 className="text-xs font-bold text-slate-300">المنتجات الحالية في القائمة ({menuData.length})</h3>
           
@@ -289,6 +351,12 @@ export default function AdminDashboard() {
 
                 <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
                   <button 
+                    onClick={() => handleEditClick(item)}
+                    className="bg-[#c5a059]/15 text-[#d4af37] hover:bg-[#c5a059] hover:text-[#13151b] px-3 py-1.5 rounded-xl text-[11px] transition font-bold border border-[#c5a059]/30"
+                  >
+                    تعديل ✏️
+                  </button>
+                  <button 
                     onClick={() => togglePopular(item.id)}
                     className={`px-3 py-1.5 rounded-xl text-[11px] transition font-bold border ${
                       item.popular 
@@ -296,7 +364,7 @@ export default function AdminDashboard() {
                         : 'bg-[#242b38] border-[#262c38] text-slate-400 hover:text-white'
                     }`}
                   >
-                    {item.popular ? 'الأكثر طلباً 🔥' : 'تفعيل الأكثر طلباً'}
+                    {item.popular ? '🔥 مميز' : 'تمييز'}
                   </button>
                   <button 
                     onClick={() => handleDeleteItem(item.id)}
