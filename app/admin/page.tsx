@@ -364,7 +364,7 @@ export default function AdminDashboard() {
                         : 'bg-[#242b38] border-[#262c38] text-slate-400 hover:text-white'
                     }`}
                   >
-                    {item.popular ? '🔥 مميز' : 'تمييز'}
+                    {item.popular ? '🔥 اكثر طلبا' : 'اكثر طلبا'}
                   </button>
                   <button 
                     onClick={() => handleDeleteItem(item.id)}

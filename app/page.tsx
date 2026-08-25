@@ -72,14 +72,14 @@ export default function CafeMenu() {
   }, []);
   
   const categories = [
-    { id: 'shisha', nameAr: '💨 الشيشة', nameEn: '💨 Shisha' },
-    { id: 'hot', nameAr: '☕ مشروبات ساخنة', nameEn: '☕ Hot Drinks' },
-    { id: 'cold', nameAr: '🥤 مشروبات باردة', nameEn: '🥤 Cold Drinks' },
-    { id: 'desserts', nameAr: '🍰 حلى ومأكولات', nameEn: '🍰 Desserts' },
+    { id: 'shisha', nameAr: 'الشيشة', nameEn: 'Shisha' },
+    { id: 'hot', nameAr: 'مشروبات ساخنة', nameEn: 'Hot Drinks' },
+    { id: 'cold', nameAr: 'مشروبات باردة', nameEn: 'Cold Drinks' },
+    { id: 'desserts', nameAr: 'حلى ومأكولات', nameEn: 'Desserts' },
   ];
 
   const t = {
-    title: lang === 'ar' ? 'مقهى القطان' : 'Royal Luxury Café',
+    title: lang === 'ar' ? 'مقهى القطان' : 'Alqattan Cafe',
     subtitle: lang === 'ar' ? 'استمتع بأفضل الجلسات والنكهات الحصرية' : 'Enjoy the finest sessions and exclusive flavors',
     searchPlaceholder: lang === 'ar' ? 'ابحث عن طلبك المفضل...' : 'Search for your favorite item...',
     allCategory: lang === 'ar' ? '🌟 الكل' : '🌟 All',
