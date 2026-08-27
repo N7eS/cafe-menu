@@ -1,381 +1,364 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { supabase } from '.././lib/supabase';
 
 interface MenuItem {
-  id: number;
+  id?: number;
   nameAr: string;
   nameEn: string;
   category: string;
   price: number;
-  descAr: string;
-  descEn: string;
+  descAr?: string;
+  descEn?: string;
   popular?: boolean;
 }
 
-const defaultMenuData: MenuItem[] = [
-  {
-    id: 1,
-    nameAr: 'شيشة تفاحتين فاخرة',
-    nameEn: 'Luxury Double Apple Shisha',
-    category: 'shisha',
-    price: 4.500,
-    descAr: 'معسل فاخر مع رأس نظيف وخدمة تبديل الفحم المستمرة',
-    descEn: 'Premium flavored shisha with a clean head and continuous coal replacement service',
-    popular: true,
-  },
-  {
-    id: 2,
-    nameAr: 'شيشة ليمون بالنعناع',
-    nameEn: 'Lemon Mint Shisha',
-    category: 'shisha',
-    price: 4.500,
-    descAr: 'نكهة منعشة ومميزة لجلسات الراحة',
-    descEn: 'Refreshing and distinct flavor for relaxing sessions',
-  },
-  {
-    id: 3,
-    nameAr: 'قهوة تركية على الصاج',
-    nameEn: 'Traditional Turkish Coffee',
-    category: 'hot',
-    price: 1.750,
-    descAr: 'قهوة مختصة محضرة بالطريقة التقليدية الأصيلة',
-    descEn: 'Specialty coffee prepared in the authentic traditional way',
-    popular: true,
-  },
-  {
-    id: 4,
-    nameAr: 'موهيتو بلو كوراكاو',
-    nameEn: 'Blue Curaçao Mojito',
-    category: 'cold',
-    price: 2.250,
-    descAr: 'فواكه طازجة مع النعناع والثلج الصافي والصودا',
-    descEn: 'Fresh fruits with mint, pure ice, and sparkling soda',
-  },
+// قائمة منتجات مطعم ومقهى ديغول كاملة من المنيو الورقي
+const defaultMenu: MenuItem[] = [
+  // العصائر (juices)
+  { nameAr: 'ليمون', nameEn: 'Lemon', category: 'juices', price: 1.250 },
+  { nameAr: 'ليمون نعناع', nameEn: 'Lemon Mint', category: 'juices', price: 1.250 },
+  { nameAr: 'برتقال', nameEn: 'Orange', category: 'juices', price: 1.250 },
+  { nameAr: 'بطيخ (الجح)', nameEn: 'Watermelon', category: 'juices', price: 1.250 },
+  { nameAr: 'شمام', nameEn: 'Cantaloupe', category: 'juices', price: 1.250 },
+  { nameAr: 'موز', nameEn: 'Banana', category: 'juices', price: 1.250 },
+  { nameAr: 'جزر', nameEn: 'Carrot', category: 'juices', price: 1.250 },
+  { nameAr: 'تفاح', nameEn: 'Apple', category: 'juices', price: 1.250 },
+  { nameAr: 'كيوي', nameEn: 'Kiwi', category: 'juices', price: 1.250 },
+  { nameAr: 'كركديه', nameEn: 'Hibiscus', category: 'juices', price: 1.250 },
+  { nameAr: 'فراولة', nameEn: 'Strawberry', category: 'juices', price: 1.250 },
+  { nameAr: 'مانجو', nameEn: 'Mango', category: 'juices', price: 1.250 },
+  { nameAr: 'بيدان', nameEn: 'Badan', category: 'juices', price: 1.250 },
+  { nameAr: 'فيمتو', nameEn: 'Vimto', category: 'juices', price: 1.250 },
+  { nameAr: 'أناناس', nameEn: 'Pineapple', category: 'juices', price: 1.500 },
+  { nameAr: 'أفوكادو', nameEn: 'Avocado', category: 'juices', price: 1.500 },
+  { nameAr: 'رمان', nameEn: 'Pomegranate', category: 'juices', price: 1.500 },
+
+  // المشروبات الساخنة (hot)
+  { nameAr: 'شاي / شاي أخضر', nameEn: 'Tea / Green Tea', category: 'hot', price: 0.500 },
+  { nameAr: 'شاي مع حليب', nameEn: 'Tea with Milk', category: 'hot', price: 0.650 },
+  { nameAr: 'كرك', nameEn: 'Karak Tea', category: 'hot', price: 0.650 },
+  { nameAr: 'حليب حار', nameEn: 'Hot Milk', category: 'hot', price: 0.650 },
+  { nameAr: 'خلطة أعشاب', nameEn: 'Herbal Mix', category: 'hot', price: 0.650 },
+  { nameAr: 'لومي، زعتر، مرميه', nameEn: 'Lumi, Thyme, Sage', category: 'hot', price: 0.650 },
+  { nameAr: 'حلبة', nameEn: 'Fenugreek', category: 'hot', price: 0.650 },
+  { nameAr: 'دارسين', nameEn: 'Cinnamon', category: 'hot', price: 0.650 },
+  { nameAr: 'زنجبيل', nameEn: 'Ginger', category: 'hot', price: 0.650 },
+  { nameAr: 'ليمون', nameEn: 'Lemon', category: 'hot', price: 0.650 },
+  { nameAr: 'نعناع', nameEn: 'Mint', category: 'hot', price: 0.650 },
+  { nameAr: 'كركديه', nameEn: 'Hibiscus', category: 'hot', price: 0.650 },
+  { nameAr: 'شاي ملكي', nameEn: 'Royal Tea', category: 'hot', price: 0.650 },
+  { nameAr: 'سحلب', nameEn: 'Sahlab', category: 'hot', price: 0.750 },
+  { nameAr: 'شاي مغربي', nameEn: 'Moroccan Tea', category: 'hot', price: 1.500 },
+  { nameAr: 'غوري الشاي', nameEn: 'Tea Pot', category: 'hot', price: 1.500 },
+  { nameAr: 'اسبريسو', nameEn: 'Espresso', category: 'hot', price: 1.000 },
+  { nameAr: 'اسبريسو دبل', nameEn: 'Double Espresso', category: 'hot', price: 1.250 },
+  { nameAr: 'كابتشينو', nameEn: 'Cappuccino', category: 'hot', price: 1.000 },
+  { nameAr: 'أمريكانو مع الحليب', nameEn: 'Cafe Americano with Milk', category: 'hot', price: 1.250 },
+  { nameAr: 'أمريكانو', nameEn: 'Americano', category: 'hot', price: 1.000 },
+  { nameAr: 'الشوكولاتة الساخنة', nameEn: 'Hot Chocolate', category: 'hot', price: 1.000 },
+  { nameAr: 'القهوة التركية', nameEn: 'Turkish Coffee', category: 'hot', price: 1.000 },
+  { nameAr: 'القهوة التركية دبل', nameEn: 'Double Turkish Coffee', category: 'hot', price: 1.500 },
+  { nameAr: 'القهوة الفرنسية', nameEn: 'French Coffee', category: 'hot', price: 1.000 },
+  { nameAr: 'القهوة الفرنسية دبل', nameEn: 'Double French Coffee', category: 'hot', price: 1.500 },
+  { nameAr: 'نسكافية', nameEn: 'Nescafe', category: 'hot', price: 1.000 },
+  { nameAr: 'نسكافية مع الحليب', nameEn: 'Nescafe with Milk', category: 'hot', price: 1.250 },
+  { nameAr: 'قهوة عربية', nameEn: 'Arabic Coffee', category: 'hot', price: 1.500 },
+
+  // المشروبات الباردة والمياه (cold)
+  { nameAr: 'ماء', nameEn: 'Water', category: 'cold', price: 0.250 },
+  { nameAr: 'مشروبات غازية', nameEn: 'Soft Drinks', category: 'cold', price: 0.350 },
+  { nameAr: 'بيريه', nameEn: 'Perrier', category: 'cold', price: 1.000 },
+  { nameAr: 'پريبيكان', nameEn: 'Pribican', category: 'cold', price: 1.000 },
+  { nameAr: 'الروضتين ماء غازي', nameEn: 'Al Rawdatain Sparkling Water', category: 'cold', price: 1.000 },
+  { nameAr: 'سوبر', nameEn: 'Super', category: 'cold', price: 0.500 },
+
+  // الكوكتيل (cocktails)
+  { nameAr: 'امبراطور', nameEn: 'Emperor', descAr: 'مانجو، ايس كريم فانيلا، صوص الكاكاو', category: 'cocktails', price: 1.500, popular: true },
+  { nameAr: 'عوار قلب', nameEn: 'Awar Ghalb', descAr: 'فراولة، ايس كريم فانيلا', category: 'cocktails', price: 1.500, popular: true },
+  { nameAr: 'ديغول', nameEn: 'De Gaulle', descAr: 'أفوكادو، فراولة، المانجو مع ايس كريم الفراولة', category: 'cocktails', price: 1.750, popular: true },
+  { nameAr: 'مناعة', nameEn: 'Immunity', descAr: 'تفاح، شمام، برتقال', category: 'cocktails', price: 1.750 },
+  { nameAr: 'الطاقة', nameEn: 'Energy', descAr: 'افوكادو، عسل، تمر، مكسرات، موز', category: 'cocktails', price: 1.750 },
+  { nameAr: 'ملك شيك أوريو', nameEn: 'Oreo Milkshake', category: 'cocktails', price: 1.750 },
+  { nameAr: 'ملك شيك سنيكرز', nameEn: 'Snickers Milkshake', category: 'cocktails', price: 1.750 },
+  { nameAr: 'ملك شيك فانيلا', nameEn: 'Vanilla Milkshake', category: 'cocktails', price: 1.750 },
+
+  // الحلويات (desserts)
+  { nameAr: 'مهلبية', nameEn: 'Muhallebi', category: 'desserts', price: 0.750 },
+{ nameAr: 'كريم كراميل', nameEn: 'Crème Caramel', category: 'desserts', price: 0.750 },
+  { nameAr: 'كيكة ديغول', nameEn: 'De Gaulle Cake', descAr: 'طبقات من البسكويت وكريمة ديغول المميزة', category: 'desserts', price: 1.000, popular: true },
+  { nameAr: 'كيكة براوني', nameEn: 'Brownie Cake', descAr: 'كيكة البراوني مع الايسكريم الكراميل', category: 'desserts', price: 1.250 },
+  { nameAr: 'سلطة فواكه اكزوتك', nameEn: 'Exotic Fruit Salad', descAr: 'قطع من الفواكه، شراب ماء الورد، أوراق النعناع وايس كريم الفانيلا', category: 'desserts', price: 1.500 },
+  { nameAr: 'طبق فواكه', nameEn: 'Fruit Platter', descAr: 'تشكيلة من الفواكه الموسمية المقطعه', category: 'desserts', price: 2.000 },
+  { nameAr: 'بوب كورن', nameEn: 'Popcorn', category: 'desserts', price: 1.000 },
+
+  // الشيشة (shisha)
+  { nameAr: 'تفاحتين', nameEn: 'Double Apple', category: 'shisha', price: 1.500 },
+  { nameAr: 'نعناع', nameEn: 'Mint', category: 'shisha', price: 1.500 },
+  { nameAr: 'برتقال', nameEn: 'Orange', category: 'shisha', price: 1.500 },
+  { nameAr: 'خمس نجوم', nameEn: 'Five Stars', category: 'shisha', price: 1.500 },
+  { nameAr: 'شمام', nameEn: 'Cantaloupe', category: 'shisha', price: 1.500 },
+  { nameAr: 'عنب', nameEn: 'Grape', category: 'shisha', price: 1.500 },
+  { nameAr: 'عنب فاخر', nameEn: 'Luxury Grape', category: 'shisha', price: 2.000 },
+  { nameAr: 'كرز', nameEn: 'Cherry', category: 'shisha', price: 1.500 },
+  { nameAr: 'فراولة', nameEn: 'Strawberry', category: 'shisha', price: 1.500 },
+  { nameAr: 'اسكندراني', nameEn: 'Iskandarani', category: 'shisha', price: 1.500 },
+  { nameAr: 'كابتشينو', nameEn: 'Cappuccino', category: 'shisha', price: 1.500 },
+  { nameAr: 'مانجو', nameEn: 'Mango', category: 'shisha', price: 1.500 },
+  { nameAr: 'توت', nameEn: 'Blueberry', category: 'shisha', price: 1.500 },
+  { nameAr: 'تبديل راس', nameEn: 'Change Head', category: 'shisha', price: 1.000 },
+  { nameAr: 'زغلول / سلوم', nameEn: 'Zaghloul / Salloum', category: 'shisha', price: 1.500 },
+  { nameAr: 'تبديل راس', nameEn: 'Change Head (Zaghloul)', category: 'shisha', price: 0.750 },
+  { nameAr: 'راس إماراتي / تركي', nameEn: 'Emirati / Turkish Head', descAr: 'أواي بديل نفس النوعية', category: 'shisha', price: 2.000 },
+  { nameAr: 'تبديل راس', nameEn: 'Change Head', category: 'shisha', price: 1.500 },
+  { nameAr: 'خلطة نوعين معسل', nameEn: 'Mix Two Flavors', category: 'shisha', price: 1.500 },
+  { nameAr: 'تبديل راس', nameEn: 'Change Head', category: 'shisha', price: 1.000 },
+  { nameAr: 'اضافة ليمون وثَلج', nameEn: 'Add Lemon & Ice', category: 'shisha', price: 0.250 },
+  { nameAr: 'هوز طبي', nameEn: 'Medical Hose', category: 'shisha', price: 0.250 },
 ];
 
-export default function AdminDashboard() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [password, setPassword] = useState('');
-  
-  const [categories] = useState([
-    { id: 'shisha', nameAr: '💨 الشيشة', nameEn: '💨 Shisha' },
-    { id: 'hot', nameAr: '☕ مشروبات ساخنة', nameEn: '☕ Hot Drinks' },
-    { id: 'cold', nameAr: '🥤 مشروبات باردة', nameEn: '🥤 Cold Drinks' },
-    { id: 'desserts', nameAr: '🍰 حلى ومأكولات', nameEn: '🍰 Desserts' },
-  ]);
+export default function AdminPage() {
+  const [items, setItems] = useState<MenuItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [seeding, setSeeding] = useState(false);
 
-  const [menuData, setMenuData] = useState<MenuItem[]>(defaultMenuData);
-
-  // حالة لتحديد ما إذا كنا نقوم بتعديل منتج حالي أم إضافة منتج جديد
-  const [editingId, setEditingId] = useState<number | null>(null);
-
-  const [newItem, setNewItem] = useState({
-    nameAr: '',
-    nameEn: '',
-    category: 'shisha',
-    price: 0,
-    descAr: '',
-    descEn: '',
-    popular: false,
-  });
+  // فورم إضافة منتج جديد يدوياً
+  const [nameAr, setNameAr] = useState('');
+  const [nameEn, setNameEn] = useState('');
+  const [category, setCategory] = useState('juices');
+  const [price, setPrice] = useState('');
+  const [descAr, setDescAr] = useState('');
+  const [popular, setPopular] = useState(false);
 
   useEffect(() => {
-    const savedMenu = localStorage.getItem('cafe_menu_items');
-    if (savedMenu) {
-      try {
-        setMenuData(JSON.parse(savedMenu));
-      } catch (e) {
-        console.error(e);
-      }
-    }
+    fetchItems();
   }, []);
 
-  const updateMenuStorage = (updatedItems: MenuItem[]) => {
-    setMenuData(updatedItems);
-    localStorage.setItem('cafe_menu_items', JSON.stringify(updatedItems));
-  };
+  async function fetchItems() {
+    setLoading(true);
+    const { data, error } = await supabase.from('menu_items').select('*').order('id', { ascending: true });
+    if (error) console.error(error);
+    else if (data) setItems(data);
+    setLoading(false);
+  }
 
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (password === 'admin123') {
-      setIsAuthenticated(true);
+  // إضافة المنيو كامل دفعة واحدة
+  async function handleSeedAll() {
+    if (!confirm('هل تريد إضافة جميع منتجات المنيو الأصلية إلى قاعدة البيانات دفعة واحدة؟')) return;
+    setSeeding(true);
+    
+    // إدخال المنتجات دفعة واحدة
+    const { error } = await supabase.from('menu_items').insert(defaultMenu);
+
+    if (error) {
+      alert('حدث خطأ أثناء الإضافة: ' + error.message);
     } else {
-      alert('كلمة المرور غير صحيحة');
+      alert('تمت إضافة جميع منتجات المنيو بنجاح! 🎉');
+      fetchItems();
     }
-  };
+    setSeeding(false);
+  }
 
-  const handleSaveItem = (e: React.FormEvent) => {
+  // إضافة منتج فردي
+  async function handleAddSingle(e: React.FormEvent) {
     e.preventDefault();
-    if (!newItem.nameAr || !newItem.price) {
-      alert('يرجى إدخال اسم المنتج والسعر على الأقل');
+    if (!nameAr || !price) {
+      alert('الرجاء إدخال اسم المنتج والسعر على الأقل');
       return;
     }
 
-    if (editingId !== null) {
-      // تعديل منتج موجود مسبقاً
-      const updated = menuData.map(item => 
-        item.id === editingId ? { ...item, ...newItem } : item
-      );
-      updateMenuStorage(updated);
-      setEditingId(null);
-      alert('تم تحديث المنتج بنجاح! ✏️🚀');
-    } else {
-      // إضافة منتج جديد
-      const item: MenuItem = {
-        id: Date.now(),
-        ...newItem,
-      };
-      const updated = [item, ...menuData];
-      updateMenuStorage(updated);
-      alert('تمت إضافة المنتج بنجاح وتحديث المنيو الرئيسي! 🚀');
-    }
-
-    // تصفير الحقول
-    setNewItem({
-      nameAr: '',
-      nameEn: '',
-      category: 'shisha',
-      price: 0,
-      descAr: '',
-      descEn: '',
-      popular: false,
-    });
-  };
-
-  const handleEditClick = (item: MenuItem) => {
-    setEditingId(item.id);
-    setNewItem({
-      nameAr: item.nameAr,
-      nameEn: item.nameEn,
-      category: item.category,
-      price: item.price,
-      descAr: item.descAr || '',
-      descEn: item.descEn || '',
-      popular: item.popular || false,
-    });
-    // التمرير لأعلى الصفحة لسهولة التعديل
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleCancelEdit = () => {
-    setEditingId(null);
-    setNewItem({
-      nameAr: '',
-      nameEn: '',
-      category: 'shisha',
-      price: 0,
-      descAr: '',
-      descEn: '',
-      popular: false,
-    });
-  };
-
-  const handleDeleteItem = (id: number) => {
-    if (confirm('هل أنت متأكد من حذف هذا المنتج؟')) {
-      const updated = menuData.filter(item => item.id !== id);
-      updateMenuStorage(updated);
-      if (editingId === id) {
-        handleCancelEdit();
+    const { error } = await supabase.from('menu_items').insert([
+      {
+        nameAr,
+        nameEn: nameEn || nameAr,
+        category,
+        price: parseFloat(price),
+        descAr: descAr || null,
+        popular
       }
+    ]);
+
+    if (error) {
+      alert('خطأ: ' + error.message);
+    } else {
+      setNameAr('');
+      setNameEn('');
+      setPrice('');
+      setDescAr('');
+      setPopular(false);
+      fetchItems();
+      alert('تمت إضافة المنتج بنجاح');
     }
-  };
+  }
 
-  const togglePopular = (id: number) => {
-    const updated = menuData.map(item => item.id === id ? { ...item, popular: !item.popular } : item);
-    updateMenuStorage(updated);
-  };
-
-  if (!isAuthenticated) {
-    return (
-      <main dir="rtl" className="min-h-screen bg-[#13151b] text-slate-100 flex items-center justify-center p-4">
-        <form onSubmit={handleLogin} className="bg-[#1b1f28] border border-[#262c38] p-8 rounded-3xl max-w-sm w-full space-y-4 text-center shadow-2xl">
-          <h1 className="text-xl font-black text-[#d4af37]">لوحة التحكم الخاصة</h1>
-          <p className="text-xs text-slate-400">أدخل كلمة المرور (الافتراضية: admin123)</p>
-          <input 
-            type="password"
-            placeholder="كلمة المرور"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full bg-[#13151b] border border-[#262c38] rounded-xl px-4 py-3 text-center text-white outline-none focus:border-[#c5a059]"
-          />
-          <button type="submit" className="w-full bg-[#c5a059] text-[#13151b] font-bold py-3 rounded-xl text-xs transition">
-            تسجيل الدخول 🔓
-          </button>
-        </form>
-      </main>
-    );
+  // حذف منتج
+  async function handleDelete(id: number) {
+    if (!confirm('هل أنت متأكد من حذف هذا المنتج؟')) return;
+    const { error } = await supabase.from('menu_items').delete().eq('id', id);
+    if (error) alert('خطأ في الحذف: ' + error.message);
+    else fetchItems();
   }
 
   return (
     <main dir="rtl" className="min-h-screen bg-[#13151b] text-slate-100 p-4 md:p-8 font-sans">
-      <div className="max-w-3xl mx-auto space-y-6">
+      <div className="max-w-4xl mx-auto space-y-8">
         
-        <div className="flex justify-between items-center border-b border-[#262c38] pb-4">
-          <h1 className="text-base md:text-xl font-black text-[#d4af37]">⚙️ لوحة إدارة المنتجات</h1>
-          <a href="/" target="_blank" className="bg-[#242b38] hover:bg-[#2e3748] text-slate-300 hover:text-white px-3 py-2 rounded-xl text-xs font-bold transition">
-            عرض المنيو للزوار 🌐
-          </a>
+        {/* رأس الصفحة */}
+        <div className="flex flex-col md:flex-row justify-between items-center gap-4 bg-[#1b1f28] border border-[#262c38] p-6 rounded-3xl shadow-lg">
+          <div>
+            <h1 className="text-2xl font-black text-[#d4af37]">لوحة تحكم مقهى ديغول ⚙️</h1>
+            <p className="text-xs text-slate-400 mt-1">إضافة وإدارة منتجات المنيو السحابية</p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={handleSeedAll}
+              disabled={seeding}
+              className="bg-[#c5a059] hover:bg-[#b08d4c] text-[#13151b] font-black px-5 py-3 rounded-2xl text-xs transition shadow-md disabled:opacity-50"
+            >
+              {seeding ? 'جاري الإضافة...' : '🚀 إضافة المنيو كامل دفعة واحدة'}
+            </button>
+            <a
+              href="/"
+              target="_blank"
+              className="border border-[#262c38] bg-[#13151b] hover:bg-[#262c38] text-slate-300 font-bold px-4 py-3 rounded-2xl text-xs transition flex items-center"
+            >
+              عرض المنيو للزوار 🌐
+            </a>
+          </div>
         </div>
 
-        {/* فورم الإضافة والتعديل */}
-        <div className="bg-[#1b1f28] p-5 md:p-6 rounded-3xl border border-[#262c38] space-y-5 shadow-xl">
-          <div className="flex justify-between items-center">
+        {/* نموذج إضافة منتج جديد */}
+        <form onSubmit={handleAddSingle} className="bg-[#1b1f28] border border-[#262c38] p-6 rounded-3xl shadow-lg space-y-4">
+          <h2 className="text-sm font-bold text-[#d4af37]">➕ إضافة منتج جديد يدوياً</h2>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <h2 className="text-sm font-black text-[#d4af37]">
-                {editingId !== null ? '✏️ تعديل بيانات المنتج' : '➕ إضافة منتج جديد للقائمة'}
-              </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
-                {editingId !== null ? 'قم بتعديل الحقول أدناه ثم اضغط تحديث.' : 'اختر القسم، أدخل التفاصيل، وستظهر مباشرة في المنيو.'}
-              </p>
+              <label className="text-xs text-slate-400 block mb-1">اسم المنتج (عربي)</label>
+              <input
+                type="text"
+                value={nameAr}
+                onChange={(e) => setNameAr(e.target.value)}
+                placeholder="مثال: عصير برتقال"
+                className="w-full bg-[#13151b] border border-[#262c38] rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-[#c5a059]"
+              />
             </div>
-            {editingId !== null && (
-              <button 
-                type="button" 
-                onClick={handleCancelEdit}
-                className="text-xs bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white px-3 py-1.5 rounded-xl transition font-bold"
-              >
-                إالغاء التعديل ✕
-              </button>
-            )}
+            <div>
+              <label className="text-xs text-slate-400 block mb-1">اسم المنتج (إنجليزي - اختيارى)</label>
+              <input
+                type="text"
+                value={nameEn}
+                onChange={(e) => setNameEn(e.target.value)}
+                placeholder="Orange Juice"
+                className="w-full bg-[#13151b] border border-[#262c38] rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-[#c5a059]"
+              />
+            </div>
           </div>
 
-          <form onSubmit={handleSaveItem} className="space-y-4">
-            
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-300">القسم الرئيسي</label>
-              <select 
-                value={newItem.category} 
-                onChange={e => setNewItem({...newItem, category: e.target.value})}
-                className="w-full bg-[#13151b] border border-[#262c38] rounded-xl p-3 text-xs text-white focus:border-[#c5a059] outline-none transition"
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="text-xs text-slate-400 block mb-1">القسم</label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full bg-[#13151b] border border-[#262c38] rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-[#c5a059]"
               >
-                {categories.map(cat => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.nameAr} ({cat.nameEn})
-                  </option>
-                ))}
+                <option value="juices">🍹 العصائر</option>
+                <option value="hot">☕ مشروبات ساخنة</option>
+                <option value="cold">🥤 مشروبات باردة ومياه</option>
+                <option value="cocktails">🍸 الكوكتيل</option>
+                <option value="desserts">🍰 الحلويات</option>
+                <option value="shisha">💨 الشيشة</option>
               </select>
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-300">اسم المنتج (بالعربية)</label>
-                <input 
-                  type="text" 
-                  placeholder="مثال: شيشة ليمون بالنعناع" 
-                  required
-                  value={newItem.nameAr} 
-                  onChange={e => setNewItem({...newItem, nameAr: e.target.value})}
-                  className="w-full bg-[#13151b] border border-[#262c38] rounded-xl p-3 text-xs text-white focus:border-[#c5a059] outline-none transition"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-300">اسم المنتج (بالإنجليزية)</label>
-                <input 
-                  type="text" 
-                  placeholder="Example: Lemon Mint Shisha" 
-                  required
-                  value={newItem.nameEn} 
-                  onChange={e => setNewItem({...newItem, nameEn: e.target.value})}
-                  className="w-full bg-[#13151b] border border-[#262c38] rounded-xl p-3 text-xs text-white focus:border-[#c5a059] outline-none transition"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-300">السعر (د.ك)</label>
-              <input 
-                type="number" 
-                step="0.001" 
-                placeholder="4.500" 
-                required
-                value={newItem.price || ''} 
-                onChange={e => setNewItem({...newItem, price: parseFloat(e.target.value) || 0})}
-                className="w-full bg-[#13151b] border border-[#262c38] rounded-xl p-3 text-xs text-white focus:border-[#c5a059] outline-none transition"
+            <div>
+              <label className="text-xs text-slate-400 block mb-1">السعر (د.ك)</label>
+              <input
+                type="number"
+                step="0.001"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                placeholder="1.250"
+                className="w-full bg-[#13151b] border border-[#262c38] rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-[#c5a059]"
               />
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-300">الوصف (بالعربية)</label>
-                <textarea 
-                  placeholder="وصف مختصر للمنتج..."
-                  value={newItem.descAr} 
-                  onChange={e => setNewItem({...newItem, descAr: e.target.value})}
-                  className="w-full bg-[#13151b] border border-[#262c38] rounded-xl p-3 text-xs text-white focus:border-[#c5a059] outline-none transition h-16 resize-none"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-300">الوصف (بالإنجليزية)</label>
-                <textarea 
-                  placeholder="Short description..."
-                  value={newItem.descEn} 
-                  onChange={e => setNewItem({...newItem, descEn: e.target.value})}
-                  className="w-full bg-[#13151b] border border-[#262c38] rounded-xl p-3 text-xs text-white focus:border-[#c5a059] outline-none transition h-16 resize-none"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 bg-[#13151b] border border-[#262c38] p-3.5 rounded-xl">
-              <input 
-                type="checkbox" 
-                id="popularCheck"
-                checked={newItem.popular}
-                onChange={e => setNewItem({...newItem, popular: e.target.checked})}
-                className="w-4 h-4 accent-[#c5a059] cursor-pointer"
-              />
-              <label htmlFor="popularCheck" className="text-xs font-bold text-slate-200 cursor-pointer">
-                تمييز هذا المنتج بـ <span className="text-[#d4af37]">"الأكثر طلباً 🔥"</span>
-              </label>
-            </div>
-
-            <button type="submit" className="w-full bg-[#c5a059] hover:bg-[#b08d48] text-[#13151b] font-black py-3 rounded-xl text-xs transition shadow-lg mt-2">
-              {editingId !== null ? 'تحديث المنتج وتعديله ✅' : 'حفظ وإضافة المنتج للمنيو 🚀'}
-            </button>
-          </form>
-        </div>
-
-        {/* قائمة المنتجات مع زر التعديل */}
-        <div className="bg-[#1b1f28] p-5 md:p-6 rounded-3xl border border-[#262c38] space-y-4 shadow-xl">
-          <h3 className="text-xs font-bold text-slate-300">المنتجات الحالية في القائمة ({menuData.length})</h3>
-          
-          <div className="space-y-2.5">
-            {menuData.map(item => (
-              <div key={item.id} className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-[#13151b] p-3.5 rounded-2xl border border-[#262c38]">
-                <div>
-                  <p className="text-xs font-bold text-white">
-                    {item.nameAr} <span className="text-slate-500 font-normal">({item.nameEn})</span>
-                  </p>
-                  <p className="text-[10px] text-[#d4af37] font-bold mt-0.5">{Number(item.price).toFixed(3)} د.ك</p>
-                </div>
-
-                <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                  <button 
-                    onClick={() => handleEditClick(item)}
-                    className="bg-[#c5a059]/15 text-[#d4af37] hover:bg-[#c5a059] hover:text-[#13151b] px-3 py-1.5 rounded-xl text-[11px] transition font-bold border border-[#c5a059]/30"
-                  >
-                    تعديل ✏️
-                  </button>
-                  <button 
-                    onClick={() => togglePopular(item.id)}
-                    className={`px-3 py-1.5 rounded-xl text-[11px] transition font-bold border ${
-                      item.popular 
-                        ? 'bg-[#c5a059]/20 border-[#c5a059] text-[#d4af37]' 
-                        : 'bg-[#242b38] border-[#262c38] text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    {item.popular ? '🔥 اكثر طلبا' : 'اكثر طلبا'}
-                  </button>
-                  <button 
-                    onClick={() => handleDeleteItem(item.id)}
-                    className="bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white px-3 py-1.5 rounded-xl text-[11px] transition font-bold"
-                  >
-                    حذف 🗑️
-                  </button>
-                </div>
-              </div>
-            ))}
           </div>
+
+          <div>
+            <label className="text-xs text-slate-400 block mb-1">وصف المنتج (مكونات أو تفاصيل)</label>
+            <input
+              type="text"
+              value={descAr}
+              onChange={(e) => setDescAr(e.target.value)}
+              placeholder="مثال: قطع من الفواكه، ايس كريم..."
+              className="w-full bg-[#13151b] border border-[#262c38] rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-[#c5a059]"
+            />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="popular"
+              checked={popular}
+              onChange={(e) => setPopular(e.target.checked)}
+              className="w-4 h-4 accent-[#c5a059]"
+            />
+            <label htmlFor="popular" className="text-xs text-slate-300 font-bold cursor-pointer">
+              تمييز كـ "الأكثر طلباً 🔥"
+            </label>
+          </div>
+
+          <button
+            type="submit"
+            className="w-full bg-[#c5a059] hover:bg-[#b08d4c] text-[#13151b] font-black py-3 rounded-xl text-sm transition"
+          >
+            إضافة المنتج للقائمة السحابية
+          </button>
+        </form>
+
+        {/* جدول المنتجات الحالية */}
+        <div className="bg-[#1b1f28] border border-[#262c38] p-6 rounded-3xl shadow-lg space-y-4">
+          <h2 className="text-sm font-bold text-[#d4af37]">📋 قائمة المنتجات المسجلة حالياً ({items.length})</h2>
+
+          {loading ? (
+            <p className="text-center text-xs text-slate-400 py-6">جاري تحميل المنتجات...</p>
+          ) : items.length === 0 ? (
+            <p className="text-center text-xs text-slate-400 py-6">
+              لا توجد منتجات حالياً. اضغط على زر "إضافة المنيو كامل دفعة واحدة" بالأعلى لإدراج كل المنتجات فوراً!
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-right text-xs">
+                <thead>
+                  <tr className="border-b border-[#262c38] text-slate-400">
+                    <th className="pb-3 px-2">الاسم</th>
+                    <th className="pb-3 px-2">القسم</th>
+                    <th className="pb-3 px-2">السعر</th>
+                    <th className="pb-3 px-2">مميز؟</th>
+                    <th className="pb-3 px-2 text-left">إجراء</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#262c38]/50">
+                  {items.map((item) => (
+                    <tr key={item.id} className="hover:bg-[#13151b]/50 transition">
+                      <td className="py-3 px-2 font-bold text-white">{item.nameAr}</td>
+                      <td className="py-3 px-2 text-slate-400">{item.category}</td>
+                      <td className="py-3 px-2 font-black text-[#d4af37]">{Number(item.price).toFixed(3)} د.ك</td>
+                      <td className="py-3 px-2">{item.popular ? '🔥' : '-'}</td>
+                      <td className="py-3 px-2 text-left">
+                        <button
+                          onClick={() => handleDelete(item.id!)}
+                          className="bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white px-3 py-1.5 rounded-lg transition text-[10px] font-bold"
+                        >
+                          حذف
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
       </div>
