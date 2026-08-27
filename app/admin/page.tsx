@@ -118,24 +118,45 @@ const defaultMenu: MenuItem[] = [
 ];
 
 export default function AdminPage() {
+  // 🔐 حدد كلمة السر الخاصة بالادمن هنا (يمكنك تغييرها في أي وقت)
+  const ADMIN_PASSWORD = "98986262"; 
+
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [passwordInput, setPasswordInput] = useState('');
+
   const [items, setItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
 
-  // فورم إضافة منتج جديد
+  // فورم إضافة / تعديل
   const [nameAr, setNameAr] = useState('');
   const [nameEn, setNameEn] = useState('');
   const [category, setCategory] = useState('juices');
   const [price, setPrice] = useState('');
   const [descAr, setDescAr] = useState('');
   const [popular, setPopular] = useState(false);
-
-  // حالة التعديل على منتج موجود
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
 
   useEffect(() => {
-    fetchItems();
+    // التحقق هل تم تسجيل الدخول مسبقاً في الجلسة الحالية
+    const auth = sessionStorage.getItem('degaulle_admin_auth');
+    if (auth === 'true') {
+      setIsAuthenticated(true);
+      fetchItems();
+    }
   }, []);
+
+  function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    if (passwordInput === ADMIN_PASSWORD) {
+      setIsAuthenticated(true);
+      sessionStorage.setItem('degaulle_admin_auth', 'true');
+      fetchItems();
+    } else {
+      alert('كلمة المرور غير صحيحة!');
+      setPasswordInput('');
+    }
+  }
 
   async function fetchItems() {
     setLoading(true);
@@ -165,7 +186,6 @@ export default function AdminPage() {
     }
 
     if (editingItem && editingItem.id) {
-      // تحديث منتج موجود
       const { error } = await supabase.from('menu_items').update({
         nameAr,
         nameEn: nameEn || nameAr,
@@ -178,12 +198,10 @@ export default function AdminPage() {
       if (error) alert('خطأ في التحديث: ' + error.message);
       else {
         alert('تم تعديل المنتج بنجاح');
-        setEditingItem(null);
         resetForm();
         fetchItems();
       }
     } else {
-      // إضافة منتج جديد
       const { error } = await supabase.from('menu_items').insert([{
         nameAr,
         nameEn: nameEn || nameAr,
@@ -222,7 +240,6 @@ export default function AdminPage() {
     setEditingItem(null);
   }
 
-  // تبديل حالة "الأكثر طلباً" مباشرة بضغطة زر من الجدول
   async function togglePopular(item: MenuItem) {
     const newStatus = !item.popular;
     const { error } = await supabase.from('menu_items').update({ popular: newStatus }).eq('id', item.id);
@@ -237,6 +254,43 @@ export default function AdminPage() {
     else fetchItems();
   }
 
+  // إذا لم يتم تسجيل الدخول، اعرض شاشة إدخال كلمة المرور
+  if (!isAuthenticated) {
+    return (
+      <main dir="rtl" className="min-h-screen bg-[#13151b] text-slate-100 flex items-center justify-center p-4 font-sans">
+        <form onSubmit={handleLogin} className="bg-[#1b1f28] border border-[#262c38] p-8 rounded-3xl shadow-xl max-w-sm w-full space-y-6 text-center">
+          <div>
+            <h1 className="text-xl font-black text-[#d4af37]">لوحة تحكم مقهى ديغول 🔒</h1>
+            <p className="text-xs text-slate-400 mt-1">الرجاء إدخال كلمة المرور للمتابعة</p>
+          </div>
+          
+          <input
+            type="password"
+            value={passwordInput}
+            onChange={(e) => setPasswordInput(e.target.value)}
+            placeholder="كلمة المرور..."
+            className="w-full bg-[#13151b] border border-[#262c38] rounded-xl px-4 py-3 text-sm text-center text-white outline-none focus:border-[#c5a059]"
+            autoFocus
+          />
+
+          <button
+            type="submit"
+            className="w-full bg-[#c5a059] hover:bg-[#b08d4c] text-[#13151b] font-black py-3 rounded-xl text-sm transition shadow-md"
+          >
+            دخول للوحة التحكم
+          </button>
+
+          <div className="pt-2">
+            <a href="/" className="text-xs text-slate-500 hover:text-slate-300 underline">
+              العودة إلى المنيو الرئيسي 🌐
+            </a>
+          </div>
+        </form>
+      </main>
+    );
+  }
+
+  // واجهة لوحة التحكم الكاملة بعد تسجيل الدخول
   return (
     <main dir="rtl" className="min-h-screen bg-[#13151b] text-slate-100 p-4 md:p-8 font-sans">
       <div className="max-w-4xl mx-auto space-y-8">
@@ -247,21 +301,30 @@ export default function AdminPage() {
             <h1 className="text-2xl font-black text-[#d4af37]">لوحة تحكم مقهى ديغول ⚙️</h1>
             <p className="text-xs text-slate-400 mt-1">إدارة المنتجات وتحديد الأكثر طلباً سحابياً</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             <button
               onClick={handleSeedAll}
               disabled={seeding}
-              className="bg-[#c5a059] hover:bg-[#b08d4c] text-[#13151b] font-black px-5 py-3 rounded-2xl text-xs transition shadow-md disabled:opacity-50"
+              className="bg-[#c5a059] hover:bg-[#b08d4c] text-[#13151b] font-black px-4 py-3 rounded-2xl text-xs transition shadow-md disabled:opacity-50"
             >
-              {seeding ? 'جاري الإضافة...' : '🚀 إدراج المنيو كامل دفعة واحدة'}
+              {seeding ? 'جاري الإضافة...' : '🚀 إدراج المنيو كامل'}
             </button>
             <a
               href="/"
               target="_blank"
               className="border border-[#262c38] bg-[#13151b] hover:bg-[#262c38] text-slate-300 font-bold px-4 py-3 rounded-2xl text-xs transition flex items-center"
             >
-              عرض المنيو للزوار 🌐
+              المنيو 🌐
             </a>
+            <button
+              onClick={() => {
+                sessionStorage.removeItem('degaulle_admin_auth');
+                setIsAuthenticated(false);
+              }}
+              className="bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white px-4 py-3 rounded-2xl text-xs font-bold transition"
+            >
+              خروج 🚪
+            </button>
           </div>
         </div>
 
@@ -374,7 +437,7 @@ export default function AdminPage() {
             <p className="text-center text-xs text-slate-400 py-6">جاري تحميل المنتجات...</p>
           ) : items.length === 0 ? (
             <p className="text-center text-xs text-slate-400 py-6">
-              لا توجد منتجات حالياً. اضغط على زر "إدراج المنيو كامل دفعة واحدة" بالأعلى!
+              لا توجد منتجات حالياً. اضغط على زر "إدراج المنيو كامل" بالأعلى!
             </p>
           ) : (
             <div className="overflow-x-auto">
