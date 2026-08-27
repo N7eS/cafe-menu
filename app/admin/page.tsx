@@ -14,7 +14,6 @@ interface MenuItem {
   popular?: boolean;
 }
 
-// قائمة منتجات مطعم ومقهى ديغول كاملة من المنيو الورقي
 const defaultMenu: MenuItem[] = [
   // العصائر (juices)
   { nameAr: 'ليمون', nameEn: 'Lemon', category: 'juices', price: 1.250 },
@@ -86,7 +85,7 @@ const defaultMenu: MenuItem[] = [
 
   // الحلويات (desserts)
   { nameAr: 'مهلبية', nameEn: 'Muhallebi', category: 'desserts', price: 0.750 },
-{ nameAr: 'كريم كراميل', nameEn: 'Crème Caramel', category: 'desserts', price: 0.750 },
+  { nameAr: 'كريم كراميل', nameEn: 'Crème Caramel', category: 'desserts', price: 0.750 },
   { nameAr: 'كيكة ديغول', nameEn: 'De Gaulle Cake', descAr: 'طبقات من البسكويت وكريمة ديغول المميزة', category: 'desserts', price: 1.000, popular: true },
   { nameAr: 'كيكة براوني', nameEn: 'Brownie Cake', descAr: 'كيكة البراوني مع الايسكريم الكراميل', category: 'desserts', price: 1.250 },
   { nameAr: 'سلطة فواكه اكزوتك', nameEn: 'Exotic Fruit Salad', descAr: 'قطع من الفواكه، شراب ماء الورد، أوراق النعناع وايس كريم الفانيلا', category: 'desserts', price: 1.500 },
@@ -123,13 +122,16 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
 
-  // فورم إضافة منتج جديد يدوياً
+  // فورم إضافة منتج جديد
   const [nameAr, setNameAr] = useState('');
   const [nameEn, setNameEn] = useState('');
   const [category, setCategory] = useState('juices');
   const [price, setPrice] = useState('');
   const [descAr, setDescAr] = useState('');
   const [popular, setPopular] = useState(false);
+
+  // حالة التعديل على منتج موجود
+  const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
 
   useEffect(() => {
     fetchItems();
@@ -143,56 +145,91 @@ export default function AdminPage() {
     setLoading(false);
   }
 
-  // إضافة المنيو كامل دفعة واحدة
   async function handleSeedAll() {
     if (!confirm('هل تريد إضافة جميع منتجات المنيو الأصلية إلى قاعدة البيانات دفعة واحدة؟')) return;
     setSeeding(true);
-    
-    // إدخال المنتجات دفعة واحدة
     const { error } = await supabase.from('menu_items').insert(defaultMenu);
-
-    if (error) {
-      alert('حدث خطأ أثناء الإضافة: ' + error.message);
-    } else {
+    if (error) alert('خطأ: ' + error.message);
+    else {
       alert('تمت إضافة جميع منتجات المنيو بنجاح! 🎉');
       fetchItems();
     }
     setSeeding(false);
   }
 
-  // إضافة منتج فردي
-  async function handleAddSingle(e: React.FormEvent) {
+  async function handleSaveItem(e: React.FormEvent) {
     e.preventDefault();
     if (!nameAr || !price) {
-      alert('الرجاء إدخال اسم المنتج والسعر على الأقل');
+      alert('الرجاء إدخال الاسم والسعر على الأقل');
       return;
     }
 
-    const { error } = await supabase.from('menu_items').insert([
-      {
+    if (editingItem && editingItem.id) {
+      // تحديث منتج موجود
+      const { error } = await supabase.from('menu_items').update({
         nameAr,
         nameEn: nameEn || nameAr,
         category,
         price: parseFloat(price),
-        descAr: descAr || null,
+        descAr,
         popular
-      }
-    ]);
+      }).eq('id', editingItem.id);
 
-    if (error) {
-      alert('خطأ: ' + error.message);
+      if (error) alert('خطأ في التحديث: ' + error.message);
+      else {
+        alert('تم تعديل المنتج بنجاح');
+        setEditingItem(null);
+        resetForm();
+        fetchItems();
+      }
     } else {
-      setNameAr('');
-      setNameEn('');
-      setPrice('');
-      setDescAr('');
-      setPopular(false);
-      fetchItems();
-      alert('تمت إضافة المنتج بنجاح');
+      // إضافة منتج جديد
+      const { error } = await supabase.from('menu_items').insert([{
+        nameAr,
+        nameEn: nameEn || nameAr,
+        category,
+        price: parseFloat(price),
+        descAr,
+        popular
+      }]);
+
+      if (error) alert('خطأ في الإضافة: ' + error.message);
+      else {
+        alert('تمت إضافة المنتج بنجاح');
+        resetForm();
+        fetchItems();
+      }
     }
   }
 
-  // حذف منتج
+  function handleEditClick(item: MenuItem) {
+    setEditingItem(item);
+    setNameAr(item.nameAr);
+    setNameEn(item.nameEn || '');
+    setCategory(item.category);
+    setPrice(item.price.toString());
+    setDescAr(item.descAr || '');
+    setPopular(item.popular || false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function resetForm() {
+    setNameAr('');
+    setNameEn('');
+    setPrice('');
+    setDescAr('');
+    setPopular(false);
+    setEditingItem(null);
+  }
+
+  // تبديل حالة "الأكثر طلباً" مباشرة بضغطة زر من الجدول
+  async function togglePopular(item: MenuItem) {
+    const newStatus = !item.popular;
+    const { error } = await supabase.from('menu_items').update({ popular: newStatus }).eq('id', item.id);
+    if (error) alert('خطأ: ' + error.message);
+    else fetchItems();
+  }
+
   async function handleDelete(id: number) {
     if (!confirm('هل أنت متأكد من حذف هذا المنتج؟')) return;
     const { error } = await supabase.from('menu_items').delete().eq('id', id);
@@ -208,7 +245,7 @@ export default function AdminPage() {
         <div className="flex flex-col md:flex-row justify-between items-center gap-4 bg-[#1b1f28] border border-[#262c38] p-6 rounded-3xl shadow-lg">
           <div>
             <h1 className="text-2xl font-black text-[#d4af37]">لوحة تحكم مقهى ديغول ⚙️</h1>
-            <p className="text-xs text-slate-400 mt-1">إضافة وإدارة منتجات المنيو السحابية</p>
+            <p className="text-xs text-slate-400 mt-1">إدارة المنتجات وتحديد الأكثر طلباً سحابياً</p>
           </div>
           <div className="flex gap-2">
             <button
@@ -216,7 +253,7 @@ export default function AdminPage() {
               disabled={seeding}
               className="bg-[#c5a059] hover:bg-[#b08d4c] text-[#13151b] font-black px-5 py-3 rounded-2xl text-xs transition shadow-md disabled:opacity-50"
             >
-              {seeding ? 'جاري الإضافة...' : '🚀 إضافة المنيو كامل دفعة واحدة'}
+              {seeding ? 'جاري الإضافة...' : '🚀 إدراج المنيو كامل دفعة واحدة'}
             </button>
             <a
               href="/"
@@ -228,9 +265,22 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* نموذج إضافة منتج جديد */}
-        <form onSubmit={handleAddSingle} className="bg-[#1b1f28] border border-[#262c38] p-6 rounded-3xl shadow-lg space-y-4">
-          <h2 className="text-sm font-bold text-[#d4af37]">➕ إضافة منتج جديد يدوياً</h2>
+        {/* نموذج الإضافة أو التعديل */}
+        <form onSubmit={handleSaveItem} className="bg-[#1b1f28] border border-[#262c38] p-6 rounded-3xl shadow-lg space-y-4">
+          <div className="flex justify-between items-center">
+            <h2 className="text-sm font-bold text-[#d4af37]">
+              {editingItem ? '✏️ تعديل المنتج' : '➕ إضافة منتج جديد يدوياً'}
+            </h2>
+            {editingItem && (
+              <button
+                type="button"
+                onClick={resetForm}
+                className="text-xs text-slate-400 hover:text-white underline"
+              >
+                إلغاء التعديل
+              </button>
+            )}
+          </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -244,7 +294,7 @@ export default function AdminPage() {
               />
             </div>
             <div>
-              <label className="text-xs text-slate-400 block mb-1">اسم المنتج (إنجليزي - اختيارى)</label>
+              <label className="text-xs text-slate-400 block mb-1">اسم المنتج (إنجليزي)</label>
               <input
                 type="text"
                 value={nameEn}
@@ -285,7 +335,7 @@ export default function AdminPage() {
           </div>
 
           <div>
-            <label className="text-xs text-slate-400 block mb-1">وصف المنتج (مكونات أو تفاصيل)</label>
+            <label className="text-xs text-slate-400 block mb-1">وصف المنتج (مكونات أو تفاصيل اختيارية)</label>
             <input
               type="text"
               value={descAr}
@@ -312,7 +362,7 @@ export default function AdminPage() {
             type="submit"
             className="w-full bg-[#c5a059] hover:bg-[#b08d4c] text-[#13151b] font-black py-3 rounded-xl text-sm transition"
           >
-            إضافة المنتج للقائمة السحابية
+            {editingItem ? 'حفظ التعديلات' : 'إضافة المنتج للقائمة السحابية'}
           </button>
         </form>
 
@@ -324,7 +374,7 @@ export default function AdminPage() {
             <p className="text-center text-xs text-slate-400 py-6">جاري تحميل المنتجات...</p>
           ) : items.length === 0 ? (
             <p className="text-center text-xs text-slate-400 py-6">
-              لا توجد منتجات حالياً. اضغط على زر "إضافة المنيو كامل دفعة واحدة" بالأعلى لإدراج كل المنتجات فوراً!
+              لا توجد منتجات حالياً. اضغط على زر "إدراج المنيو كامل دفعة واحدة" بالأعلى!
             </p>
           ) : (
             <div className="overflow-x-auto">
@@ -334,8 +384,8 @@ export default function AdminPage() {
                     <th className="pb-3 px-2">الاسم</th>
                     <th className="pb-3 px-2">القسم</th>
                     <th className="pb-3 px-2">السعر</th>
-                    <th className="pb-3 px-2">مميز؟</th>
-                    <th className="pb-3 px-2 text-left">إجراء</th>
+                    <th className="pb-3 px-2">الأكثر طلباً 🔥</th>
+                    <th className="pb-3 px-2 text-left">إجراءات</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#262c38]/50">
@@ -344,8 +394,25 @@ export default function AdminPage() {
                       <td className="py-3 px-2 font-bold text-white">{item.nameAr}</td>
                       <td className="py-3 px-2 text-slate-400">{item.category}</td>
                       <td className="py-3 px-2 font-black text-[#d4af37]">{Number(item.price).toFixed(3)} د.ك</td>
-                      <td className="py-3 px-2">{item.popular ? '🔥' : '-'}</td>
-                      <td className="py-3 px-2 text-left">
+                      <td className="py-3 px-2">
+                        <button
+                          onClick={() => togglePopular(item)}
+                          className={`px-3 py-1 rounded-lg text-[10px] font-bold transition ${
+                            item.popular 
+                              ? 'bg-[#c5a059] text-[#13151b]' 
+                              : 'bg-[#13151b] border border-[#262c38] text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          {item.popular ? '🔥 نشط' : 'إضافة للأكثر طلباً'}
+                        </button>
+                      </td>
+                      <td className="py-3 px-2 text-left space-x-2 space-x-reverse">
+                        <button
+                          onClick={() => handleEditClick(item)}
+                          className="bg-blue-500/20 text-blue-400 hover:bg-blue-500 hover:text-white px-3 py-1.5 rounded-lg transition text-[10px] font-bold"
+                        >
+                          تعديل
+                        </button>
                         <button
                           onClick={() => handleDelete(item.id!)}
                           className="bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white px-3 py-1.5 rounded-lg transition text-[10px] font-bold"
